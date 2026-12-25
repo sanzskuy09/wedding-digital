@@ -1,11 +1,36 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { validateRsvp, insertSql, rsvpValues } from './server/validation.js'
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
-export default defineConfig({
+import { createInvitationApi, invitationRpc, sendInvitationResponse } from './server/invitations.js'
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'SUPABASE_')
+  const handle = createInvitationApi({
+    rpc: (action, input) => invitationRpc(action, input, env),
+    secure: false
+  })
+  return {
   plugins: [vue(), {
     name: 'local-rsvp',
     async configureServer(server) {
+      server.middlewares.use('/api/invitation', async (req, res) => {
+        const { searchParams } = new URL(req.url, 'http://localhost')
+        let body
+        if (req.method === 'POST') {
+          const chunks = []
+          let size = 0
+          for await (const chunk of req) {
+            size += chunk.length
+            if (size <= 8192) chunks.push(chunk)
+          }
+          body = size > 8192 ? ' '.repeat(8193) : Buffer.concat(chunks).toString('utf8')
+        }
+        const response = await handle({
+          method: req.method, headers: req.headers, body, query: Object.fromEntries(searchParams)
+        })
+        await sendInvitationResponse(response, res)
+      })
       const { DatabaseSync } = await import('node:sqlite')
       mkdirSync('.local', { recursive: true })
       const db = new DatabaseSync('.local/rsvp.sqlite')
@@ -24,4 +49,5 @@ export default defineConfig({
     }
   }],
   build: { outDir: 'dist/client' }
+  }
 })
