@@ -2,12 +2,13 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { validateRsvp, insertSql, rsvpValues } from './server/validation.js'
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
-import { createInvitationApi, invitationRpc, sendInvitationResponse } from './server/invitations.js'
+import { createInvitationApi, sendInvitationResponse } from './server/invitations.js'
+import { createInvitationRpc } from './server/database.js'
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'SUPABASE_')
+  const env = loadEnv(mode, process.cwd(), 'DATABASE_')
   const handle = createInvitationApi({
-    rpc: (action, input) => invitationRpc(action, input, env),
+    rpc: createInvitationRpc(env.DATABASE_URL),
     secure: false
   })
   return {

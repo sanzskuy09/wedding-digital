@@ -101,19 +101,6 @@ export function productionDetails(env = process.env) {
   return { ...details, photos: sampleDetails.photos }
 }
 
-export async function invitationRpc(action, input, env = process.env) {
-  const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = env
-  if (!url || !key) throw new Error('Supabase is not configured')
-  const response = await fetch(new URL('/functions/v1/wedding-access', url), {
-    method: 'POST',
-    headers: { apikey: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, ...input }),
-    signal: AbortSignal.timeout(12000)
-  })
-  if (!response.ok) throw new Error('Supabase invitation service unavailable')
-  return response.json()
-}
-
 export async function sendInvitationResponse(response, res) {
   res.statusCode = response.status
   for (const [name, value] of response.headers) res.setHeader(name, value)
