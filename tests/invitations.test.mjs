@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createInvitationApi } from '../server/invitations.js'
+
+const link = 'a'.repeat(32)
+const token = 'b'.repeat(64)
+const guest = { name: 'Aziz & Partner', quota: 2, rsvp: null }
+const api = (rpc) => createInvitationApi({ rpc, makeToken: () => token })
+const request = (route, { body, cookie, origin = 'https://undangan.example', query = {} } = {}) => ({
+  method: body === undefined ? 'GET' : 'POST',
+  headers: { host: 'undangan.example', origin, 'content-type': 'application/json', cookie },
+  body,
+  query: { ...query, route }
+})
+
+test('link lama atau link tanpa sesi tidak mengungkap isi maupun foto', async () => {
+  const run = api(() => assert.fail('Request tanpa sesi tidak perlu membaca database'))
+  assert.equal((await run(request('details', { query: { for: 'Aziz' } }))).status, 401)
+  assert.equal((await run(request('details', { query: { invite: link } }))).status, 401)
+  assert.equal((await run(request('photo', { query: { photo: 'couple' } }))).status, 401)
+})
+
+test('kode salah dan undangan nonaktif memberi respons yang sama tanpa mengatur cookie', async () => {
+  const run = api(async () => ({ status: 'denied' }))
+  const response = await run(request('unlock', { body: { invite: link, code: 'AB12-CD34-EF56' } }))
+  assert.equal(response.status, 403)
+  assert.equal(response.headers.get('Set-Cookie'), null)
+  assert.equal((await run(request('unlock', { body: { invite: link, code: 'AB12-CD34-EF56' }, origin: 'https://lain.example' }))).status, 403)
+})
+
+test('kode benar memberi sesi HttpOnly, lalu detail berdasarkan daftar tamu', async () => {
+  const called = []
+  const run = api(async (name, args) => {
+    called.push({ name, args })
+    return name === 'unlock' ? { status: 'ok' } : guest
+  })
+  const unlock = await run(request('unlock', { body: { invite: link, code: 'ab12 cd34 ef56' } }))
+  assert.equal(unlock.status, 200)
+  assert.match(unlock.headers.get('Set-Cookie'), /^wedding_session=.*HttpOnly; Secure; SameSite=Lax/)
+  assert.equal(called[0].args.code, 'AB12CD34EF56')
+  assert.equal(called[0].args.session, token)
+  const details = await run(request('details', { query: { invite: link }, cookie: `wedding_session=${token}` }))
+  assert.equal(details.headers.get('Cache-Control'), 'private, no-store')
+  const body = await details.json()
+  assert.deepEqual(body.guest, guest)
+  assert.ok(body.details.venue)
+  assert.equal(called[1].args.invite, link)
+})
+
+test('RSVP menolak tanpa sesi atau di atas kuota, dan nama berasal dari undangan', async () => {
+  const run = api(async (name, args) => {
+    assert.equal(name, 'rsvp')
+    assert.equal('name' in args, false)
+    return args.guests > 2 ? { status: 'quota' } : { status: 'ok' }
+  })
+  const cookie = `wedding_session=${token}`
+  const body = { invite: link, name: 'Nama palsu', attendance: 'yes', guests: 2, message: '' }
+  assert.equal((await run(request('rsvp', { body }))).status, 401)
+  assert.equal((await run(request('rsvp', { body: { ...body, guests: 3 }, cookie }))).status, 400)
+  assert.equal((await run(request('rsvp', { body, cookie }))).status, 200)
+})

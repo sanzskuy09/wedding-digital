@@ -9,7 +9,7 @@ export const invitation = {
   events: [{ name: 'Akad nikah', time: '08.00 – 09.00 WIB' }, { name: 'Resepsi', time: '11.00 – 14.00 WIB' }],
   gifts: [{ bank: 'BCA', number: '', owner: 'Musyaffa Nur Ihsanuddin' }, { bank: 'DANA', number: '', owner: 'Kamilla Syifa' }],
   photos: [
-    { src: '/images/couple.jpg', alt: 'Foto contoh pasangan di taman', source: 'https://unsplash.com/photos/xz_kQKR1Jas', author: 'Alexander Mass' },
-    { src: '/images/moment.jpg', alt: 'Foto contoh pernikahan dengan payung putih', source: 'https://unsplash.com/photos/WpkT5ZUEo7M', author: 'Camila Cordeiro' }
+    { id: 'couple', alt: 'Foto pasangan di taman', source: 'https://unsplash.com/photos/xz_kQKR1Jas', author: 'Alexander Mass' },
+    { id: 'moment', alt: 'Foto pernikahan dengan payung putih', source: 'https://unsplash.com/photos/WpkT5ZUEo7M', author: 'Camila Cordeiro' }
   ]
 }
