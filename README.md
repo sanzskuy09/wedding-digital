@@ -28,13 +28,23 @@ Gunakan kuota 1 untuk sendiri, 2 untuk pasangan, dan maksimal 3 untuk keluarga. 
 
 ## Konfigurasi database
 
-Jalankan sekali dari folder `invitation/`. Perintah memakai Kiri (sama dengan Docker).
+Jalankan dari folder `invitation/`. Perintah memakai Kiri (sama dengan Docker).
+
+Buat container. Jika container terhapus, cukup ulangi blok ini saja; role, database, dan data masih ada di volume.
 
 ```sh
 kiri run -d --name wedding-postgres --restart unless-stopped \
   -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" \
   -p 127.0.0.1:55434:5432 -v wedding-postgres-data:/var/lib/postgresql postgres:18
 until kiri exec wedding-postgres pg_isready -q -h 127.0.0.1 -U postgres; do sleep 1; done
+```
+
+Hanya untuk pertama kali (volume masih kosong). Blok ini berhenti jika `.env.local` sudah ada atau salah satu langkah gagal:
+
+```sh
+(
+set -e
+test ! -e .env.local || { echo ".env.local sudah ada; tidak ada yang diubah"; exit 1; }
 PW=$(openssl rand -hex 24)
 kiri exec -i wedding-postgres psql -U postgres -v ON_ERROR_STOP=1 <<SQL
 create role wedding_app login password '$PW';
@@ -42,10 +52,10 @@ create database wedding owner wedding_app;
 create database wedding_test owner wedding_app;
 revoke connect on database wedding, wedding_test from public;
 SQL
-# Lewati baris berikut jika .env.local sudah ada; tambahkan kedua variabel secara manual.
 ( umask 077; printf 'DATABASE_URL=postgres://wedding_app:%s@127.0.0.1:55434/wedding\nTEST_DATABASE_URL=postgres://wedding_app:%s@127.0.0.1:55434/wedding_test\n' "$PW" "$PW" > .env.local )
 set -a; . ./.env.local; set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/postgres.sql
+)
 ```
 
 Data disimpan di volume `wedding-postgres-data` dan tetap ada walau container dihapus. Backup (simpan di luar repo, berisi nama tamu):
