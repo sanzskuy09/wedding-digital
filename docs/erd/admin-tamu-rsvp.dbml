@@ -1,0 +1,77 @@
+// ERD admin tamu dan RSVP. Versi 1.1, 2026-12-28, status: Disetujui.
+// Penjelasan, sumber, dan langkah perubahan: admin-tamu-rsvp.md
+
+Project wedding {
+  database_type: 'PostgreSQL'
+}
+
+// BARU
+Table wedding_groups {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name text [not null, note: 'check: name = btrim(name) dan panjang 1 sampai 50']
+
+  indexes {
+    `lower(name)` [unique, name: 'wedding_groups_name_idx']
+  }
+}
+
+// BERUBAH
+Table wedding_invitations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  link text [not null, unique, default: `replace(gen_random_uuid()::text, '-', '')`, note: 'rahasia']
+  name text [not null, note: 'data pribadi. check: panjang btrim 1 sampai 100']
+  quota smallint [not null, note: 'check: 1 sampai 3']
+  code_hash text [not null, note: 'rahasia, SHA-256. check: 64 heksadesimal']
+  active boolean [not null, default: true]
+  failed_attempts integer [not null, default: 0]
+  retry_after timestamptz [null]
+  created_at timestamptz [not null, default: `now()`]
+  group_id uuid [null, note: 'BARU. Kosong berarti tanpa kelompok']
+  sent boolean [not null, default: false, note: 'BARU. true berarti ditandai terkirim']
+  code_revision integer [not null, default: 1, note: 'BARU. Bertambah 1 setiap kode diganti. Penanda permintaan kode yang terlambat']
+}
+
+// BERUBAH
+Table rsvps {
+  id uuid [pk, note: 'check: UUID versi 4']
+  name text [not null, note: 'data pribadi. SALINAN nama undangan saat RSVP disimpan. Dashboard memakai wedding_invitations.name. check: panjang btrim 1 sampai 100']
+  attendance text [not null, note: 'check: yes atau no']
+  guests smallint [not null, note: 'check: yes 1 sampai 3, no 0']
+  message text [not null, default: '', note: 'data pribadi. check: maksimal 1000']
+  created_at timestamptz [not null, default: `now()`]
+  invitation_id uuid [null, unique, note: 'Kosong hanya pada RSVP lama']
+  filled_by_admin boolean [not null, default: false, note: 'BARU. Pengisi terakhir: true admin, false tamu']
+  revision integer [not null, default: 1, note: 'BARU. Bertambah 1 setiap RSVP disimpan. Penanda bentrok']
+  updated_at timestamptz [null, note: 'BARU. Hanya untuk ditampilkan. Waktu terakhir disimpan. Kosong hanya pada RSVP yang belum disimpan lagi sejak modul ini dipakai']
+}
+
+// TETAP
+Table wedding_sessions {
+  token_hash text [pk, note: 'rahasia, SHA-256']
+  invitation_id uuid [not null]
+  code_hash text [not null, note: 'SALINAN code_hash saat masuk. Sesi gugur bila kode diganti']
+  expires_at timestamptz [not null]
+
+  indexes {
+    invitation_id [name: 'wedding_sessions_invitation_idx']
+  }
+}
+
+// BARU
+Table wedding_admin_sessions {
+  token_hash text [pk, note: 'rahasia, SHA-256. check: 64 heksadesimal']
+  credential_hash text [not null, note: 'SHA-256 dari hash password yang berlaku saat masuk. check: 64 heksadesimal']
+  expires_at timestamptz [not null]
+}
+
+// BARU, selalu tepat satu baris
+Table wedding_settings {
+  id boolean [pk, default: true, note: 'check: id = true']
+  rsvp_deadline date [null, note: 'Hari terakhir RSVP, WIB. Kosong berarti tanpa batas']
+  admin_failed_attempts smallint [not null, default: 0, note: 'check: 0 sampai 4']
+  admin_retry_after timestamptz [null]
+}
+
+Ref: wedding_invitations.group_id > wedding_groups.id [delete: restrict]
+Ref: rsvps.invitation_id - wedding_invitations.id [delete: no action]
+Ref: wedding_sessions.invitation_id > wedding_invitations.id [delete: no action]
