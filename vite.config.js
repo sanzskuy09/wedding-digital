@@ -2,36 +2,32 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { validateRsvp, insertSql, rsvpValues } from './server/validation.js'
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
-import { createInvitationApi, sendInvitationResponse } from './server/invitations.js'
-import { createInvitationRpc } from './server/database.js'
+import { createInvitationApi } from './server/invitations.js'
+import { createAdminApi } from './server/admin.js'
+import { createDevApi } from './server/dev-api.js'
+import { createInvitationRpc, createAdminRpc } from './server/database.js'
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'DATABASE_')
+  const env = loadEnv(mode, process.cwd(), ['DATABASE_', 'ADMIN_'])
   const handle = createInvitationApi({
     rpc: createInvitationRpc(env.DATABASE_URL),
     secure: false
   })
   return {
   plugins: [vue(), {
+    name: 'admin-asset-graph',
+    generateBundle(_, bundle) {
+      const chunks = Object.fromEntries(Object.values(bundle).filter(item => item.type === 'chunk').map(item => [item.fileName, {
+        imports: [...item.imports, ...item.dynamicImports],
+        admin: Object.keys(item.modules).some(id => /\/src\/(?:views\/AdminView\.vue|components\/GuestDetail\.vue|lib\/admin-store\.js)(?:\?|$)/.test(id))
+      }]))
+      this.emitFile({ type: 'asset', fileName: 'asset-graph.json', source: JSON.stringify(chunks) })
+    }
+  }, {
     name: 'local-rsvp',
     async configureServer(server) {
-      server.middlewares.use('/api/invitation', async (req, res) => {
-        const { searchParams } = new URL(req.url, 'http://localhost')
-        let body
-        if (req.method === 'POST') {
-          const chunks = []
-          let size = 0
-          for await (const chunk of req) {
-            size += chunk.length
-            if (size <= 8192) chunks.push(chunk)
-          }
-          body = size > 8192 ? ' '.repeat(8193) : Buffer.concat(chunks).toString('utf8')
-        }
-        const response = await handle({
-          method: req.method, headers: req.headers, body, query: Object.fromEntries(searchParams)
-        })
-        await sendInvitationResponse(response, res)
-      })
+      server.middlewares.use('/api/invitation', createDevApi(handle))
+      server.middlewares.use('/api/admin', createDevApi(createAdminApi({ rpc: createAdminRpc(env.DATABASE_URL), passwordHash: env.ADMIN_PASSWORD_HASH, secure: false })))
       const { DatabaseSync } = await import('node:sqlite')
       mkdirSync('.local', { recursive: true })
       const db = new DatabaseSync('.local/rsvp.sqlite')
@@ -49,6 +45,6 @@ export default defineConfig(({ mode }) => {
       })
     }
   }],
-  build: { outDir: 'dist/client' }
+  build: { outDir: 'dist/client', rollupOptions: { input: { index: 'index.html', admin: 'admin.html' } } }
   }
 })

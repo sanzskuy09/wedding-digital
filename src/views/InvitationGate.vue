@@ -1,22 +1,17 @@
 <script setup>
-import { onMounted, ref, shallowRef } from 'vue'
+import { onMounted, ref } from 'vue'
+import { createInvitationStore } from '../lib/invitation-store.js'
 import { ArrowRight, LockKeyhole } from 'lucide-vue-next'
 import HomeView from './HomeView.vue'
 
 const invite = new URLSearchParams(location.search).get('invite') || ''
 const hasLink = /^[a-f0-9]{32}$/.test(invite)
 const code = ref('')
-const invitation = shallowRef()
+const store = createInvitationStore({ fetch: (...args) => fetch(...args), invite })
 const busy = ref(hasLink)
 const error = ref('')
 
-async function loadInvitation() {
-  const response = await fetch(`/api/invitation?route=details&invite=${invite}`)
-  if (response.status === 401) return false
-  if (!response.ok) throw new Error('Undangan belum bisa dimuat. Silakan coba lagi.')
-  invitation.value = await response.json()
-  return true
-}
+const loadInvitation = store.load
 
 onMounted(async () => {
   if (!hasLink) return
@@ -54,7 +49,7 @@ async function unlock() {
 </script>
 
 <template>
-  <HomeView v-if="invitation" :invite="invite" :guest="invitation.guest" :details="invitation.details"/>
+  <HomeView v-if="store.state.invitation" :save="store.saveRsvp" :guest="store.state.invitation.guest" :details="store.state.invitation.details" @refresh="store.refresh"/>
   <main v-else class="invitation-gate">
     <section class="gate-card" aria-labelledby="gate-title">
       <span class="gate-icon"><LockKeyhole :size="23"/></span>

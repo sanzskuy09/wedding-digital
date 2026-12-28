@@ -4,7 +4,9 @@ Undangan Vue 3 untuk Vercel. Tamu membuka tautan unik dan memasukkan kode akses 
 
 ## Kelola daftar tamu
 
-Dari folder `invitation/`:
+Buka `/admin.html` pada situs, lalu masuk dengan password admin. Dashboard menyediakan ringkasan, pengelolaan tamu dan kelompok, batas RSVP, serta dua pesan WhatsApp yang disalin terpisah. Bila kode hilang atau tersebar, buat kode baru dari rincian tamu; kode lama dan sesi tamu menjadi tidak berlaku.
+
+Sebagai cadangan, buat undangan lewat SQL dari folder `invitation/`:
 
 ```sh
 set -a; . ./.env.local; set +a
@@ -20,7 +22,7 @@ select
 from public.wedding_issue_invitation('Aziz & Partner', 2);
 ```
 
-Gunakan kuota 1 untuk sendiri, 2 untuk pasangan, dan maksimal 3 untuk keluarga. Jalankan sekali per undangan. Salin tautan dan kode dari hasil SQL, lalu kirim sebagai dua pesan WhatsApp. Kode disimpan sebagai hash. Jika kode hilang atau tersebar, nonaktifkan undangan lama lalu buat yang baru.
+Gunakan kuota 1 untuk sendiri, 2 untuk pasangan, dan maksimal 3 untuk keluarga. Jalankan sekali per undangan. Salin tautan dan kode dari hasil SQL, lalu kirim sebagai dua pesan WhatsApp. Kode disimpan sebagai hash. Jika kode hilang atau tersebar, buat kode baru melalui dashboard.
 
 - Tabel `wedding_invitations` (lewat `psql` atau aplikasi database apa pun) untuk melihat daftar, menyesuaikan kuota, atau menonaktifkan undangan dengan mengubah `active` menjadi `false`. Untuk perubahan kuota pada RSVP yang telah diterima, minta penerima memperbarui konfirmasinya.
 - Tabel `rsvps` untuk melihat konfirmasi. Satu `invitation_id` memiliki satu RSVP yang bisa diperbarui oleh penerima. RSVP lama tanpa `invitation_id` tetap tersimpan.
@@ -64,16 +66,33 @@ Data disimpan di volume `wedding-postgres-data` dan tetap ada walau container di
 pg_dump "$DATABASE_URL" -Fc -f <lokasi di luar repo>
 ```
 
+Untuk database berisi, pemilik melakukan backup dan menerapkan migrasi sebelum menjalankan kode baru:
+
+```sh
+pg_dump "$DATABASE_URL" -Fc -f <lokasi di luar repo>
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/admin-tamu-rsvp.sql
+```
+
+Pembatalan biasa mengembalikan kode aplikasi lama saja; skema baru dan batas RSVP tetap berlaku. Pembatalan penuh memerlukan izin pemilik, penghentian aplikasi dan backup baru, lalu pemulihan fungsi lama dan penghapusan kolom serta tabel baru; kelompok, status terkirim, tanda pengisi, waktu simpan, sesi admin, dan batas RSVP akan hilang.
+
+Pemilik membuat `ADMIN_PASSWORD_HASH` dengan password acak yang panjang dan menyimpannya pada environment server:
+
+```sh
+read -rs PW; printf %s "$PW" | node scripts/admin-password.mjs; unset PW
+```
+
+Untuk mengganti password, buat hash baru dan muat ulang server atau deployment. Semua sesi admin lama berakhir.
+
 Isi detail acara asli dengan `INVITATION_DETAILS_JSON` dalam bentuk seperti `server/invitation-details.js` dan `demo: false`. Konfigurasi bawaan berisi data contoh. Foto contoh ada di `server/private-images`; simpan foto pribadi di penyimpanan privat karena repo GitHub bersifat publik. Tautan akses lama dengan `?for=` atau `?to=` harus diganti. Jika detail asli pernah dipublikasikan lewat deployment lama atau GitHub, tinjau akses ke salinan tersebut sebelum membagikan undangan privat.
 
 ## Produksi
 
-**Jangan push atau deploy kode ini sebelum salah satu pilihan di bawah selesai.** Vercel tidak bisa menjangkau `127.0.0.1` di laptop, jadi situs yang online akan error 503. Kode hanya butuh `DATABASE_URL` yang bisa dijangkau Vercel:
+**Jangan push atau deploy kode ini sebelum salah satu pilihan di bawah selesai.** Vercel tidak bisa menjangkau `127.0.0.1` di laptop, jadi situs yang online akan error 503. Isi `ADMIN_PASSWORD_HASH` di Vercel dan gunakan `DATABASE_URL` yang bisa dijangkau Vercel:
 
 1. **Postgres terkelola atau VPS**: buat database, terapkan `db/postgres.sql`, terbitkan undangan di sana, isi `DATABASE_URL` (dengan TLS) di Vercel, uji di Preview, baru Production.
 2. **Sementara tetap di Supabase**: isi `DATABASE_URL` Vercel dengan Transaction pooler Supabase (port 6543). Fungsi SQL-nya sama. Uji di Preview dulu, terutama TLS.
 
-`db/postgres.sql` tidak mengaktifkan RLS, jadi jangan diterapkan ke project Supabase (tabel akan terbuka lewat Data API). Jangan membuka Postgres laptop ke internet: undangan mati setiap laptop tidur, dan data tamu ikut terekspos.
+Bila memakai Supabase, aktifkan RLS dan cabut akses `public`, `anon`, dan `authenticated` pada tabel dan fungsi baru sesuai ERD bagian 5; `db/admin-tamu-rsvp.sql` tidak melakukannya. `db/postgres.sql` tidak mengaktifkan RLS, jadi jangan diterapkan ke project Supabase (tabel akan terbuka lewat Data API). Jangan membuka Postgres laptop ke internet: undangan mati setiap laptop tidur, dan data tamu ikut terekspos.
 
 Folder `supabase/` (beserta `tests/guest-access.sql`) hanya arsip untuk deployment lama yang masih berjalan di Supabase.
 
@@ -82,8 +101,9 @@ Folder `supabase/` (beserta `tests/guest-access.sql`) hanya arsip untuk deployme
 `npm run dev` memerlukan Node.js 22.13+ dan `DATABASE_URL` di `.env.local`. Periksa aplikasi dengan:
 
 ```sh
-node --env-file=.env.local --test tests/*.test.mjs
+node --env-file=.env.local --test --test-concurrency=1 tests/*.test.mjs
 npm run build
+node scripts/verify-build.mjs
 ```
 
 Test database mengosongkan `TEST_DATABASE_URL`; nama databasenya harus berakhiran `_test`.

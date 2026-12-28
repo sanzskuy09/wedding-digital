@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versi | 1.0 |
+| Versi | 1.1 |
 | Tanggal | 2026-12-28 |
 | Status | **Disetujui** |
 | Penyetuju | Pemilik, 2026-12-28 |
@@ -21,6 +21,7 @@
 | 0.2 | 2026-12-28 | Perbaikan dari tinjauan pertama: sumber, konflik RSVP, pembatasan masuk, data lama di atas kuota, kriteria terima |
 | 0.3 | 2026-12-28 | Perbaikan dari tinjauan kedua: pengecualian data lama, arti waktu RSVP, bentrok dua layar admin |
 | 1.0 | 2026-12-28 | Disetujui pemilik. Bunyi pesan WhatsApp ditetapkan (BR-37, AC-28) |
+| 1.1 | 2026-12-28 | Pemilik menyetujui pengecualian isian saat sesi admin berakhir. |
 
 ## 1. Tujuan
 
@@ -120,6 +121,8 @@ Budi & Pasangan    Teman    Kuota 2    Hadir (2) · Diisi admin    Terkirim
 | Memuat atau menyimpan | Penanda proses, dan tombol simpan tidak bisa ditekan lagi |
 | Gagal memuat | Pesan galat dan tombol coba lagi, bukan angka nol |
 | Gagal menyimpan | Pesan galat, dan isian admin tidak hilang |
+
+Pengecualian: bila sesi admin berakhir, isian formulir dibuang dan admin masuk lagi.
 
 ## 6. Aturan bisnis
 

@@ -8,10 +8,26 @@ const codePattern = /^[0-9A-HJKMNP-TV-Z]{12}$/
 const unavailable = 'Undangan belum bisa dimuat. Silakan coba lagi.'
 const denied = 'Tautan atau kode akses tidak valid.'
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
-const json = (data, status = 200, extra = {}) => Response.json(data, { status, headers: { ...headers, ...extra } })
+export const json = (data, status = 200, extra = {}) => Response.json(data, { status, headers: { ...headers, ...extra } })
 const photoFiles = {
   couple: new URL('./private-images/couple.jpg', import.meta.url),
   moment: new URL('./private-images/moment.jpg', import.meta.url)
+}
+
+export function readPost(req, secure) {
+  const protocol = secure ? 'https' : 'http'
+  if (req.headers.origin !== `${protocol}://${req.headers.host}`) return { status: 403, code: 'forbidden_origin', error: 'Permintaan tidak diizinkan.' }
+  if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) return { status: 415, code: 'unsupported_type', error: 'Format tidak valid.' }
+  if (Number(req.headers['content-length']) > 8192) return { status: 413, code: 'too_large', error: 'Permintaan terlalu besar.' }
+  try {
+    const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body)
+    if (Buffer.byteLength(raw || '') > 8192) return { status: 413, code: 'too_large', error: 'Permintaan terlalu besar.' }
+    const body = JSON.parse(raw)
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Invalid body')
+    return { body }
+  } catch {
+    return { status: 400, code: 'invalid_input', error: 'Data tidak valid.' }
+  }
 }
 
 export function createInvitationApi({
@@ -28,17 +44,9 @@ export function createInvitationApi({
 
     let body = {}
     if (method === 'POST') {
-      const protocol = secure ? 'https' : 'http'
-      if (req.headers.origin !== `${protocol}://${req.headers.host}`) return json({ error: 'Permintaan tidak diizinkan.' }, 403)
-      if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) return json({ error: 'Format tidak valid.' }, 415)
-      try {
-        const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body)
-        if (Buffer.byteLength(raw || '') > 8192) return json({ error: 'Permintaan terlalu besar.' }, 413)
-        body = JSON.parse(raw)
-        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Invalid body')
-      } catch {
-        return json({ error: 'Data tidak valid.' }, 400)
-      }
+      const parsed = readPost(req, secure)
+      if (parsed.error) return json({ error: parsed.error }, parsed.status)
+      body = parsed.body
     }
     const invite = method === 'POST' ? body.invite : req.query.invite
     if (typeof invite !== 'string' || !linkPattern.test(invite)) return json({ error: denied }, route === 'unlock' ? 403 : 401)
@@ -65,6 +73,7 @@ export function createInvitationApi({
         }
         const result = await rpc('rsvp', { invite, session, attendance, guests: attendance === 'no' ? 0 : guests, message: message.trim() })
         if (result?.status === 'denied') return json({ error: 'Buka kembali undangan dengan kode akses.' }, 401)
+        if (result?.status === 'closed') return json({ error: 'RSVP sudah ditutup.', code: 'rsvp_closed' }, 409)
         if (result?.status === 'quota') return json({ error: 'Jumlah tamu melebihi kuota undangan.' }, 400)
         if (result?.status !== 'ok') return json({ error: unavailable }, 503)
         return json({ saved: true })

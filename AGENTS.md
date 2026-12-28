@@ -27,12 +27,16 @@ Bila bertentangan, yang lebih atas menang:
 | Path | Isi |
 |---|---|
 | `src/views/InvitationGate.vue` | Pintu masuk: cek tautan, minta kode, muat undangan |
-| `src/views/HomeView.vue` | Seluruh tampilan undangan |
-| `api/invitation.js` | Vercel Function tipis, hanya merangkai modul `server/` |
+| `src/views/HomeView.vue`, `src/components/RsvpCard.vue` | Tampilan undangan dan kartu RSVP |
+| `admin.html`, `src/admin.js`, `src/views/AdminView.vue`, `src/components/GuestDetail.vue` | Dashboard admin dan rincian tamu |
+| `src/lib/` | Store undangan dan admin, format batas dan pesan |
+| `api/invitation.js`, `api/admin.js` | Vercel Function tipis, merangkai modul `server/` |
+| `server/admin.js`, `server/password.js`, `server/dev-api.js` | API admin, password dan middleware pengembangan |
 | `server/invitations.js` | Route, validasi, cookie, dan respons API tamu |
 | `server/database.js` | Pool Postgres dan pemanggilan fungsi SQL |
 | `server/invitation-details.js` | Detail acara contoh |
-| `db/postgres.sql` | Skema Postgres untuk database kosong |
+| `db/postgres.sql`, `db/admin-tamu-rsvp.sql` | Skema database kosong dan migrasi database berisi |
+| `scripts/admin-password.mjs` | Membuat hash password admin dari stdin |
 | `vite.config.js` | Build, dan API untuk server pengembangan |
 
 Jalur lama, jangan ditiru atau dikembangkan: `api/rsvp.js` (selalu 410), `server/index.js`, `server/validation.js`, `drizzle/`, `drizzle.config.ts`, `db/schema.ts`, dan `supabase/`. `npm run build` masih memakai `server/index.js`, dan server pengembangan masih memakai `drizzle/`, jadi jangan dihapus tanpa rencana.
@@ -44,8 +48,8 @@ Jalankan dari folder ini.
 | Kegunaan | Perintah |
 |---|---|
 | Server pengembangan | `npm run dev` |
-| Semua tes | `node --env-file=.env.local --test tests/*.test.mjs` |
-| Tes tanpa database | `node --test tests/invitations.test.mjs tests/rsvp.test.mjs` |
+| Semua tes | `node --env-file=.env.local --test --test-concurrency=1 tests/*.test.mjs` |
+| Tes tanpa database | `node --test tests/invitations.test.mjs tests/rsvp.test.mjs tests/admin.test.mjs tests/rsvp-card.test.mjs tests/admin-screen.test.mjs` |
 | Build | `npm run build` |
 | Periksa hasil build | `node scripts/verify-build.mjs` (setelah build) |
 

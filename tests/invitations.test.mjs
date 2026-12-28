@@ -59,3 +59,52 @@ test('RSVP menolak tanpa sesi atau di atas kuota, dan nama berasal dari undangan
   assert.equal((await run(request('rsvp', { body: { ...body, guests: 3 }, cookie }))).status, 400)
   assert.equal((await run(request('rsvp', { body, cookie }))).status, 200)
 })
+
+test('TC-10 RSVP ditutup dikembalikan sebagai galat khusus', async () => {
+  const response = await api(async () => ({ status: 'closed' }))(request('rsvp', { body: { invite: link, attendance: 'yes', guests: 1, message: '' }, cookie: `wedding_session=${token}` }))
+  assert.equal(response.status, 409)
+  assert.deepEqual(await response.json(), { error: 'RSVP sudah ditutup.', code: 'rsvp_closed' })
+})
+
+test('TC-11 detail memuat batas dan status RSVP tanpa data admin', async () => {
+  const value = { ...guest, rsvpDeadline: '2027-01-31', rsvpClosed: true }
+  const response = await api(async () => value)(request('details', { query: { invite: link }, cookie: `wedding_session=${token}` }))
+  const body = await response.json()
+  assert.deepEqual(body.guest, value)
+  for (const key of ['groupId', 'sent', 'filledByAdmin']) assert.equal(key in body.guest, false)
+})
+
+test('TC-12 validasi POST menjaga bentuk galat tamu', async () => {
+  const run = api(async () => assert.fail('invalid request'))
+  const base = request('rsvp', { body: { invite: link }, cookie: `wedding_session=${token}` })
+  const cases = [
+    [{ ...base, headers: { ...base.headers, origin: 'https://lain.example' } }, 403],
+    [{ ...base, headers: { ...base.headers, 'content-type': 'text/plain' } }, 415],
+    [{ ...base, body: 'x'.repeat(8193) }, 413],
+    [{ ...base, body: [] }, 400],
+    [{ ...base, body: '{' }, 400],
+    [{ ...base, headers: { ...base.headers, 'content-length': '8193' } }, 413]
+  ]
+  for (const [req, status] of cases) {
+    const response = await run(req)
+    assert.equal(response.status, status)
+    assert.deepEqual(Object.keys(await response.json()), ['error'])
+  }
+})
+
+test('TC-13 RSVP tidak hadir dinormalkan dan spam serta ucapan panjang ditolak', async () => {
+  let saved
+  const run = api(async (action, input) => { saved = input; return { status: 'ok' } })
+  const body = { invite: link, attendance: 'no', guests: 2, message: '' }
+  const cookie = `wedding_session=${token}`
+  assert.equal((await run(request('rsvp', { body, cookie }))).status, 200)
+  assert.equal(saved.guests, 0)
+  assert.equal((await run(request('rsvp', { body: { ...body, website: 'x' }, cookie }))).status, 400)
+  assert.equal((await run(request('rsvp', { body: { ...body, message: 'x'.repeat(1001) }, cookie }))).status, 400)
+})
+
+test('TC-14 cookie admin tidak membuka undangan', async () => {
+  const run = api(async () => assert.fail('cookie admin tidak boleh memanggil database'))
+  const response = await run(request('details', { query: { invite: link }, cookie: `wedding_admin=${token}` }))
+  assert.equal(response.status, 401)
+})
