@@ -28,7 +28,8 @@ Bila bertentangan, yang lebih atas menang:
 |---|---|
 | `src/views/InvitationGate.vue` | Pintu masuk: cek tautan, minta kode, muat undangan |
 | `src/views/HomeView.vue`, `src/components/RsvpCard.vue` | Tampilan undangan dan kartu RSVP |
-| `admin.html`, `src/admin.js`, `src/views/AdminView.vue`, `src/components/GuestDetail.vue` | Dashboard admin dan rincian tamu |
+| `admin.html`, `src/admin.js`, `src/admin.scss`, `src/views/AdminView.vue` | Dashboard admin dan gayanya |
+| `src/components/AttendanceSummary.vue`, `GuestDetail.vue`, `SidePanel.vue` | Ringkasan, rincian tamu, dan panel samping admin |
 | `src/lib/` | Store undangan dan admin, format batas dan pesan |
 | `api/invitation.js`, `api/admin.js` | Vercel Function tipis, merangkai modul `server/` |
 | `server/admin.js`, `server/password.js`, `server/dev-api.js` | API admin, password dan middleware pengembangan |

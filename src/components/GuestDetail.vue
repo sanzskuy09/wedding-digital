@@ -1,16 +1,16 @@
 <script setup>
-import { ref, watch, nextTick, onMounted } from 'vue'
+import { ref, watch } from 'vue'
+import SidePanel from './SidePanel.vue'
 import { linkMessage, codeMessage, rsvpForm, savedLabel, createCodePanel } from '../lib/admin.js'
 
 const origin = typeof window === 'undefined' ? '' : window.location.origin
-const props = defineProps({ guest: { type: Object, required: true }, groups: { type: Array, required: true }, store: { type: Object, required: true } })
+const props = defineProps({ guest: { type: Object, required: true }, groups: { type: Array, required: true }, store: { type: Object, required: true }, notice: { type: String, default: '' } })
 const emit = defineEmits(['close'])
-const panel = ref(null), busy = ref(false), error = ref(''), duplicate = ref(false), confirmCode = ref(false), copyError = ref(''), editingRsvp = ref(false), conflict = ref(null)
+const busy = ref(false), error = ref(''), duplicate = ref(false), confirmCode = ref(false), copyError = ref(''), editingRsvp = ref(false), conflict = ref(null)
 const { code, replace: replaceCode } = createCodePanel(value => { props.store.state.codeBusy = value })
 const form = ref({ name: props.guest.name, quota: props.guest.quota, groupId: props.guest.groupId })
 const answer = ref(rsvpForm(props.guest))
 watch(() => form.value.name, () => { duplicate.value = false })
-onMounted(async () => { await nextTick(); panel.value?.focus() })
 async function run(route, body) {
   if (busy.value) return null
   busy.value = true; error.value = ''
@@ -39,30 +39,28 @@ async function copy(text) {
 }
 </script>
 <template>
-  <section ref="panel" class="detail" tabindex="-1" aria-label="Rincian tamu">
-    <header><h2>Rincian tamu</h2><button type="button" :disabled="store.state.codeBusy" @click="emit('close')">Tutup</button></header>
-    <h3>{{ guest.name }}</h3><p>{{ guest.active ? 'Aktif' : 'Nonaktif' }} · {{ guest.sent ? 'Terkirim' : 'Belum terkirim' }}</p>
-    <p v-if="guest.rsvp?.guests > guest.quota" class="warning">Melebihi kuota</p>
-    <form @submit.prevent="saveGuest()"><label>Nama <input v-model="form.name" required maxlength="200"/></label><label>Kuota <select v-model.number="form.quota"><option v-for="n in 3" :key="n" :value="n">{{ n }}</option></select></label><label>Kelompok <select v-model="form.groupId"><option :value="null">Tanpa kelompok</option><option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option></select></label><button class="primary-button" :disabled="busy">Simpan perubahan</button></form>
-    <div v-if="duplicate" class="warning"><p>Nama ini sudah dipakai undangan lain.</p><button type="button" :disabled="busy" @click="saveGuest(true)">Tetap simpan</button></div>
-    <p v-if="error" role="alert" class="warning">{{ error }}</p>
-    <div class="actions"><button type="button" :disabled="busy" @click="toggle('active')">{{ guest.active ? 'Nonaktifkan' : 'Aktifkan' }}</button><button type="button" :disabled="busy" @click="toggle('sent')">{{ guest.sent ? 'Batalkan terkirim' : 'Tandai terkirim' }}</button></div>
-    <h3>Pesan tautan</h3><p class="copy-text">{{ linkMessage(guest, origin) }}</p><button type="button" @click="copy(linkMessage(guest, origin))">Salin pesan tautan</button>
-    <h3>Kode akses</h3><button v-if="!confirmCode" type="button" :disabled="busy || store.state.stale || store.state.loading" @click="confirmCode = true">Buat kode baru</button><div v-else><p>Kode lama dan sesi tamu yang terbuka tidak akan berlaku lagi.</p><button type="button" :disabled="busy || store.state.stale || store.state.loading" @click="newCode">Ya, buat kode baru</button><button type="button" @click="confirmCode = false">Batal</button></div>
-    <div v-if="code"><p class="copy-text">{{ codeMessage(code) }}</p><button type="button" @click="copy(codeMessage(code))">Salin pesan kode</button><button type="button" @click="code = ''">Tutup kode</button></div><p v-if="copyError" role="alert">{{ copyError }}</p>
-    <h3>RSVP</h3><template v-if="guest.rsvp"><p>{{ guest.rsvp.attendance === 'yes' ? `Hadir, ${guest.rsvp.guests} orang` : 'Tidak hadir' }} · {{ guest.rsvp.filledByAdmin ? 'Diisi admin' : 'Diisi tamu' }}</p><p>{{ savedLabel(guest.rsvp.updatedAt) }}</p><p v-if="guest.rsvp.message">{{ guest.rsvp.message }}</p></template><p v-else>Belum menjawab.</p>
-    <button v-if="guest.active && !editingRsvp" type="button" @click="answer = rsvpForm(guest); editingRsvp = true">{{ guest.rsvp ? 'Ubah RSVP' : 'Isi RSVP' }}</button>
-    <form v-if="guest.active && editingRsvp" @submit.prevent="saveRsvp"><label>Kehadiran <select v-model="answer.attendance"><option value="yes">Hadir</option><option value="no">Tidak hadir</option></select></label><label v-if="answer.attendance === 'yes'">Jumlah orang <select v-model.number="answer.guests"><option v-for="n in guest.quota" :key="n" :value="n">{{ n }}</option></select></label><button class="primary-button" :disabled="busy">Simpan RSVP</button><button type="button" @click="editingRsvp = false; conflict = null">Batal</button></form>
-    <div v-if="conflict" class="warning"><h4>Jawaban terbaru</h4><p>{{ conflict.attendance === 'yes' ? `Hadir, ${conflict.guests} orang` : 'Tidak hadir' }} · {{ conflict.message }}</p><h4>Isian saya</h4><p>{{ answer.attendance === 'yes' ? `Hadir, ${answer.guests} orang` : 'Tidak hadir' }}</p><button type="button" @click="answer = rsvpForm({ ...guest, rsvp: conflict }); conflict = null">Pakai jawaban terbaru</button><button type="button" :disabled="busy" @click="answer.revision = conflict.revision; saveRsvp()">Simpan isian saya</button></div>
-  </section>
+  <SidePanel title="Rincian tamu" :locked="store.state.codeBusy" :keep-on-escape="Boolean(code)" @close="emit('close')">
+    <p class="detail-name">{{ guest.name }}</p>
+    <div class="tags"><span class="tag">{{ guest.active ? 'Aktif' : 'Nonaktif' }}</span><span class="tag" :class="{ sent: guest.sent }">{{ guest.sent ? 'Terkirim' : 'Belum terkirim' }}</span><span v-if="guest.rsvp?.guests > guest.quota" class="tag over">Melebihi kuota</span></div>
+    <p v-if="error || copyError || notice" role="alert" class="notice pinned">{{ error || copyError || notice }}</p>
+    <div v-if="store.state.stale" role="alert" class="notice"><p>{{ store.state.staleMessage }}</p><button type="button" class="btn" :disabled="store.state.codeBusy || store.state.loading" @click="store.load()">Coba lagi</button></div>
+    <div class="row"><button type="button" class="btn" :disabled="busy" @click="toggle('sent')">{{ guest.sent ? 'Batalkan terkirim' : 'Tandai terkirim' }}</button><button type="button" class="btn btn-quiet" :disabled="busy" @click="toggle('active')">{{ guest.active ? 'Nonaktifkan' : 'Aktifkan' }}</button></div>
+
+    <h3>RSVP</h3>
+    <div v-if="guest.rsvp" class="answer" :class="guest.rsvp.attendance"><p><b>{{ guest.rsvp.attendance === 'yes' ? `Hadir, ${guest.rsvp.guests} orang` : 'Tidak hadir' }}</b> · {{ guest.rsvp.filledByAdmin ? 'Diisi admin' : 'Diisi tamu' }}</p><small>{{ savedLabel(guest.rsvp.updatedAt) }}</small><blockquote v-if="guest.rsvp.message">{{ guest.rsvp.message }}</blockquote></div>
+    <p v-else>Belum menjawab.</p>
+    <button v-if="guest.active && !editingRsvp" type="button" class="btn" @click="answer = rsvpForm(guest); editingRsvp = true">{{ guest.rsvp ? 'Ubah RSVP' : 'Isi RSVP' }}</button>
+    <form v-if="guest.active && editingRsvp" @submit.prevent="saveRsvp"><label>Kehadiran <select v-model="answer.attendance"><option value="yes">Hadir</option><option value="no">Tidak hadir</option></select></label><label v-if="answer.attendance === 'yes'">Jumlah orang <select v-model.number="answer.guests"><option v-for="n in guest.quota" :key="n" :value="n">{{ n }}</option></select></label><div class="row"><button class="btn btn-primary" :disabled="busy">Simpan RSVP</button><button type="button" class="btn btn-quiet" @click="editingRsvp = false; conflict = null">Batal</button></div></form>
+    <div v-if="conflict" class="notice"><div class="compare"><div><h4>Jawaban terbaru</h4><p>{{ conflict.attendance === 'yes' ? `Hadir, ${conflict.guests} orang` : 'Tidak hadir' }}</p><p v-if="conflict.message">{{ conflict.message }}</p></div><div><h4>Isian saya</h4><p>{{ answer.attendance === 'yes' ? `Hadir, ${answer.guests} orang` : 'Tidak hadir' }}</p></div></div><div class="row"><button type="button" class="btn" @click="answer = rsvpForm({ ...guest, rsvp: conflict }); conflict = null">Pakai jawaban terbaru</button><button type="button" class="btn" :disabled="busy" @click="answer.revision = conflict.revision; saveRsvp()">Simpan isian saya</button></div></div>
+
+    <h3>Pesan tautan</h3><p class="copy-text">{{ linkMessage(guest, origin) }}</p><button type="button" class="btn" @click="copy(linkMessage(guest, origin))">Salin pesan tautan</button>
+
+    <h3>Kode akses</h3>
+    <button v-if="!confirmCode" type="button" class="btn" :disabled="busy || store.state.stale || store.state.loading" @click="confirmCode = true">Buat kode baru</button>
+    <div v-else class="notice"><p>Kode lama dan sesi tamu yang terbuka tidak akan berlaku lagi.</p><div class="row"><button type="button" class="btn btn-primary" :disabled="busy || store.state.stale || store.state.loading" @click="newCode">Ya, buat kode baru</button><button type="button" class="btn btn-quiet" @click="confirmCode = false">Batal</button></div></div>
+    <template v-if="code"><p class="copy-text">{{ codeMessage(code) }}</p><div class="row"><button type="button" class="btn" @click="copy(codeMessage(code))">Salin pesan kode</button><button type="button" class="btn btn-quiet" @click="code = ''">Tutup kode</button></div></template>
+
+    <h3>Data undangan</h3>
+    <form @submit.prevent="saveGuest()"><label>Nama <input v-model="form.name" required maxlength="200"/></label><label>Kuota <select v-model.number="form.quota"><option v-for="n in 3" :key="n" :value="n">{{ n }} orang</option></select></label><label>Kelompok <select v-model="form.groupId"><option :value="null">Tanpa kelompok</option><option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option></select></label><div v-if="duplicate" class="notice" role="alert"><p>Nama ini sudah dipakai undangan lain.</p><button type="button" class="btn" :disabled="busy" @click="saveGuest(true)">Tetap simpan</button></div><button class="btn btn-primary" :disabled="busy">Simpan perubahan</button></form>
+  </SidePanel>
 </template>
-<style scoped>
-.detail { overflow-wrap: anywhere; min-width: 0; margin-top: 1rem; padding: 1rem; background: white; border: 1px solid #d3c9bd; border-radius: 12px; }
-header, .actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
-form { display: grid; gap: .7rem; margin: 1rem 0; }
-label { display: grid; gap: .3rem; }
-input, select { padding: .6rem; min-width: 0; }
-button { cursor: pointer; padding: .6rem; }
-.copy-text { overflow-wrap: anywhere; user-select: text; }
-.warning { color: #8b233a; }
-</style>
