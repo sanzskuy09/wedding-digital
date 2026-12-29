@@ -29,7 +29,7 @@ Bila bertentangan, yang lebih atas menang:
 | `src/views/InvitationGate.vue` | Pintu masuk: cek tautan, minta kode, muat undangan |
 | `src/views/HomeView.vue`, `src/components/RsvpCard.vue` | Tampilan undangan dan kartu RSVP |
 | `admin.html`, `src/admin.js`, `src/admin.scss`, `src/views/AdminView.vue` | Dashboard admin dan gayanya |
-| `src/components/AttendanceSummary.vue`, `GuestDetail.vue`, `SidePanel.vue` | Ringkasan, rincian tamu, dan panel samping admin |
+| `src/components/AttendanceSummary.vue`, `GuestDetail.vue`, `GuestImport.vue`, `SidePanel.vue` | Ringkasan, rincian tamu, impor tamu, dan panel samping admin |
 | `src/lib/` | Store undangan dan admin, format batas dan pesan |
 | `api/invitation.js`, `api/admin.js` | Vercel Function tipis, merangkai modul `server/` |
 | `server/admin.js`, `server/password.js`, `server/dev-api.js` | API admin, password dan middleware pengembangan |
@@ -37,6 +37,8 @@ Bila bertentangan, yang lebih atas menang:
 | `server/database.js` | Pool Postgres dan pemanggilan fungsi SQL |
 | `server/invitation-details.js` | Detail acara contoh |
 | `db/postgres.sql`, `db/admin-tamu-rsvp.sql` | Skema database kosong dan migrasi database berisi |
+| `src/lib/guest-file.js` | Membaca daftar tamu dari Excel dan CSV |
+| `scripts/seed-admin.mjs` | Membuat password admin dan menyimpan hash-nya di `.env.local` |
 | `scripts/admin-password.mjs` | Membuat hash password admin dari stdin |
 | `vite.config.js` | Build, dan API untuk server pengembangan |
 
@@ -50,7 +52,7 @@ Jalankan dari folder ini.
 |---|---|
 | Server pengembangan | `npm run dev` |
 | Semua tes | `node --env-file=.env.local --test --test-concurrency=1 tests/*.test.mjs` |
-| Tes tanpa database | `node --test tests/invitations.test.mjs tests/rsvp.test.mjs tests/admin.test.mjs tests/rsvp-card.test.mjs tests/admin-screen.test.mjs` |
+| Tes tanpa database | `node --test tests/invitations.test.mjs tests/rsvp.test.mjs tests/admin.test.mjs tests/rsvp-card.test.mjs tests/admin-screen.test.mjs tests/guest-import.test.mjs` |
 | Build | `npm run build` |
 | Periksa hasil build | `node scripts/verify-build.mjs` (setelah build) |
 

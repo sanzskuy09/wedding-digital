@@ -148,7 +148,7 @@ html:has(.side-panel[open]) { overflow: hidden; }
   .notice + h3 { border-top: 0; padding-top: 0; margin-top: 22px; }
   .tags, .tags ~ .row { margin-top: 12px; }
   .answer + .btn, .answer ~ form, p + .btn, p + form { margin-top: 14px; }
-  .copy-text + .row { margin-top: 14px; }
+  .copy-text + .row, .notice + .row, .btn + form { margin-top: 14px; }
 }
 .side-panel-body { padding: 24px 26px calc(40px + env(safe-area-inset-bottom)); }
 .detail-name { font-size: 32px; }
@@ -160,6 +160,15 @@ html:has(.side-panel[open]) { overflow: hidden; }
 }
 .copy-text { padding: 14px 16px; border-radius: 0 12px 12px 12px; background: var(--olive-wash); user-select: text; }
 .side-panel .btn + .copy-text { margin-top: 14px; }
+.admin-shell input[type=file] {
+  padding: 5px; font-size: 14px;
+  &::file-selector-button { min-height: 34px; margin-right: 12px; padding: 0 14px; border: 0; border-radius: 7px; background: var(--olive-wash); color: var(--espresso); font: inherit; font-weight: 600; }
+}
+.admin-shell .import-list {
+  margin-top: 18px;
+  li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--paper-line); }
+  .tag { flex-shrink: 0; }
+}
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; }
 
 @keyframes admin-rise { from { opacity: 0; transform: translateY(14px); } }

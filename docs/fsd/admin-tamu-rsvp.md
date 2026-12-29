@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Versi | 1.1 |
-| Tanggal | 2026-12-28 |
+| Versi | 1.2 |
+| Tanggal | 2026-12-29 |
 | Status | **Disetujui** |
-| Penyetuju | Pemilik, 2026-12-28 |
+| Penyetuju | Pemilik, 2026-12-28. BR-38 sampai BR-41: 2026-12-29 |
 
 **Sumber**
 
@@ -13,6 +13,7 @@
 - `S2`: jawaban pemilik, 2026-12-28
 - `S3`: perilaku yang sudah berjalan, menurut `README.md`, `AGENTS.md`, dan kode
 - `S4`: persetujuan pemilik atas FSD, semua asumsi, dan bunyi pesan WhatsApp, 2026-12-28
+- `S5`: permintaan impor tamu dan persetujuan pemilik atas rinciannya, 2026-12-29
 - `ASUMSI`: usulan penyusun, dikumpulkan di bagian 12 dan disetujui lewat S4
 
 | Versi | Tanggal | Perubahan |
@@ -22,6 +23,7 @@
 | 0.3 | 2026-12-28 | Perbaikan dari tinjauan kedua: pengecualian data lama, arti waktu RSVP, bentrok dua layar admin |
 | 1.0 | 2026-12-28 | Disetujui pemilik. Bunyi pesan WhatsApp ditetapkan (BR-37, AC-28) |
 | 1.1 | 2026-12-28 | Pemilik menyetujui pengecualian isian saat sesi admin berakhir. |
+| 1.2 | 2026-12-29 | Pemilik meminta impor tamu dari Excel dan CSV (BR-38 sampai BR-41, AC-29 sampai AC-31), lalu menyetujui rinciannya |
 
 ## 1. Tujuan
 
@@ -40,6 +42,7 @@ Menambah tamu dan melihat RSVP sekarang dilakukan lewat SQL. Modul ini memberi p
 7. Isi atau ubah RSVP atas nama tamu
 8. Tambah kelompok dan ganti nama kelompok
 9. Atur batas waktu RSVP
+10. Impor tamu dari berkas Excel atau CSV, dan unduh tautan serta kodenya
 
 **Tidak termasuk**
 
@@ -47,7 +50,7 @@ Menambah tamu dan melihat RSVP sekarang dilakukan lewat SQL. Modul ini memberi p
 - Mengubah bunyi pesan WhatsApp dari dashboard (modul 2)
 - Banyak admin, atau ganti dan reset password dari dashboard
 - Menyimpan nomor WhatsApp atau mengirim pesan otomatis (S2: nomor WhatsApp tidak dipilih)
-- Impor dan ekspor berkas, check-in di lokasi
+- Ekspor daftar tamu dan RSVP, check-in di lokasi
 - Hapus tamu, hapus RSVP, dan hapus kelompok
 
 ## 3. Peran dan hak akses
@@ -187,6 +190,10 @@ Pengecualian: bila sesi admin berakhir, isian formulir dibuang dan admin masuk l
 | BR-35 | RSVP yang sudah melebihi kuota sebelum modul ini dipakai tidak diubah otomatis. Undangannya bertanda "Melebihi kuota" dan orangnya dihitung sesuai RSVP, sampai kuota dinaikkan atau RSVP diperbarui sesuai kuota. Selama itu, nama, kelompok, status aktif, status terkirim, dan kode tetap bisa diubah. | ASUMSI A18 |
 | BR-36 | Bila admin menyimpan data yang sama dari dua layar, simpanan terakhir berlaku. RSVP mengikuti BR-22, dan kuota tetap mengikuti BR-06. | ASUMSI A20 |
 | BR-37 | Bunyi kedua pesan mengikuti teks di bawah tabel ini. `{nama}`, `{tautan}`, dan `{kode}` diganti data undangan. | S4 |
+| BR-38 | Admin bisa menambah tamu dari berkas `.xlsx` (sheet pertama) atau `.csv` dengan kolom Nama, Kuota, dan Kelompok, maksimal 500 tamu per berkas. Kuota kosong berarti 1. Kelompok yang belum ada dibuat. | S5 |
+| BR-39 | Bila ada baris yang tidak valid, nomor barisnya ditampilkan dan tidak ada tamu yang disimpan. | S5 |
+| BR-40 | Nama yang sudah ada dilewati dan ditandai. Admin boleh tetap menambahkannya, sesuai BR-08. | S5 |
+| BR-41 | Setelah impor, admin bisa mengunduh pesan tautan dan pesan kode dalam kolom terpisah. Panel tidak tertutup sebelum kode diunduh kecuali admin memilihnya, karena BR-12 tetap berlaku. | S5 |
 
 Pesan tautan:
 
@@ -265,6 +272,9 @@ Tidak ada. Admin menyalin pesan dan mengirimnya sendiri lewat WhatsApp. (S3)
 | AC-26 | Undangan lama berkuota 2 dengan RSVP 3 orang: bertanda "Melebihi kuota" dan dihitung 3 orang. Namanya bisa diubah tanpa mengubah kuota atau RSVP. Setelah kuota menjadi 3, tanda hilang. | BR-35 |
 | AC-27 | Nama tamu disimpan dari dua layar admin: nama dari simpanan terakhir yang berlaku. | BR-36 |
 | AC-28 | Pesan yang disalin sama persis dengan teks BR-37, dengan nama, tautan, dan kode undangan itu. | BR-37 |
+| AC-29 | Berkas berisi 3 tamu dan satu kelompok baru: 3 undangan dan kelompok itu tersimpan, dan setiap tamu punya kode sendiri di berkas unduhan. | BR-38, BR-41 |
+| AC-30 | Berkas dengan kuota 5 pada baris 3: baris 3 disebutkan, dan tidak ada tamu yang tersimpan. | BR-39 |
+| AC-31 | Berkas yang sama diimpor dua kali: impor kedua tidak menambah tamu sampai admin memilih tetap menambahkan. | BR-40 |
 
 ## 12. Asumsi dan pertanyaan terbuka
 

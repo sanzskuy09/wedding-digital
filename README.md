@@ -6,6 +6,8 @@ Undangan Vue 3 untuk Vercel. Tamu membuka tautan unik dan memasukkan kode akses 
 
 Buka `/admin.html` pada situs, lalu masuk dengan password admin. Dashboard menyediakan ringkasan, pengelolaan tamu dan kelompok, batas RSVP, serta dua pesan WhatsApp yang disalin terpisah. Bila kode hilang atau tersebar, buat kode baru dari rincian tamu; kode lama dan sesi tamu menjadi tidak berlaku.
 
+Untuk banyak tamu, pilih **Impor Excel/CSV** dan gunakan berkas `.xlsx` atau `.csv` dengan judul kolom `Nama`, `Kuota` (1 sampai 3, kosong berarti 1), dan `Kelompok` (boleh kosong), maksimal 500 tamu per berkas. Kode akses hanya tersedia sekali, jadi unduh berkas tautan dan kode sebelum menutup panel. Berkas itu berisi kode asli: simpan di luar repo dan hapus setelah dikirim.
+
 Sebagai cadangan, buat undangan lewat SQL dari folder `invitation/`:
 
 ```sh
@@ -75,7 +77,13 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/admin-tamu-rsvp.sql
 
 Pembatalan biasa mengembalikan kode aplikasi lama saja; skema baru dan batas RSVP tetap berlaku. Pembatalan penuh memerlukan izin pemilik, penghentian aplikasi dan backup baru, lalu pemulihan fungsi lama dan penghapusan kolom serta tabel baru; kelompok, status terkirim, tanda pengisi, waktu simpan, sesi admin, dan batas RSVP akan hilang.
 
-Pemilik membuat `ADMIN_PASSWORD_HASH` dengan password acak yang panjang dan menyimpannya pada environment server:
+Untuk server lokal, buat password admin dengan perintah ini. Hash-nya langsung tersimpan di `.env.local`, dan password tampil sekali:
+
+```sh
+npm run seed:admin
+```
+
+Untuk environment lain, misalnya Vercel, buat hash-nya saja lalu simpan sebagai `ADMIN_PASSWORD_HASH`:
 
 ```sh
 read -rs PW; printf %s "$PW" | node scripts/admin-password.mjs; unset PW

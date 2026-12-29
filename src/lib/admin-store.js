@@ -78,5 +78,29 @@ export function createAdminStore({ fetch }) {
     }
     return result
   }
-  return { state, load, login, logout, clearFilters, act, createGuest }
+  async function importGuests(rows, allowDuplicate = false) {
+    const groups = new Map(state.data.groups.map(group => [group.name.toLowerCase(), group.id]))
+    let failed
+    for (const row of rows) {
+      if (row.status && !(row.status === 'duplicate' && allowDuplicate)) continue
+      const key = row.group.toLowerCase()
+      if (key && !groups.has(key)) {
+        const created = await request('group-create', { name: row.group })
+        if (!created.ok) { failed = created; break }
+        groups.set(key, created.data.group.id)
+      }
+      const form = { id: row.id, name: row.name, quota: row.quota, groupId: groups.get(key) ?? null, allowDuplicate }
+      let result = await request('guest-create', form)
+      // Id-nya sama, jadi mengulang tidak menggandakan tamu.
+      if (result.lost) result = await request('guest-create', form)
+      if (result.ok) Object.assign(row, { status: 'saved', link: result.data.guest.link, code: result.data.accessCode })
+      else if (result.code === 'guest_exists') row.status = 'no_code'
+      else if (result.code === 'duplicate_name') row.status = 'duplicate'
+      else { failed = result; break }
+    }
+    // Memuat ulang saat sesi habis akan menutup layar dan menghilangkan kode yang belum diunduh.
+    if (failed?.code !== 'unauthenticated') await load()
+    return failed || { ok: true }
+  }
+  return { state, load, login, logout, clearFilters, act, createGuest, importGuests }
 }

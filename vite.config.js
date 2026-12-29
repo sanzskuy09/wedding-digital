@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
     generateBundle(_, bundle) {
       const chunks = Object.fromEntries(Object.values(bundle).filter(item => item.type === 'chunk').map(item => [item.fileName, {
         imports: [...item.imports, ...item.dynamicImports],
-        admin: Object.keys(item.modules).some(id => /\/src\/(?:views\/AdminView\.vue|components\/(?:GuestDetail|AttendanceSummary|SidePanel)\.vue|lib\/admin-store\.js)(?:\?|$)/.test(id))
+        admin: Object.keys(item.modules).some(id => /\/src\/(?:views\/AdminView\.vue|components\/(?:GuestDetail|GuestImport|AttendanceSummary|SidePanel)\.vue|lib\/(?:admin-store|guest-file)\.js)(?:\?|$)/.test(id))
       }]))
       this.emitFile({ type: 'asset', fileName: 'asset-graph.json', source: JSON.stringify(chunks) })
     }
