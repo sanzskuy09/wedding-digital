@@ -108,3 +108,15 @@
 .dresscode-card li{display:flex;flex-direction:column;align-items:center;gap:9px}
 .dresscode-card li>span{width:100%;max-width:72px;aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--paper-line),inset 0 0 18px #0004}
 .bubble-content .dresscode-card>p{font-size:10px;color:var(--muted-ink);border-top:1px solid var(--paper-line);padding-top:12px}
+
+/* Bingkai hangat untuk ilustrasi pasangan. */
+.lock-photo{object-position:50% 40%;filter:saturate(.78) sepia(.12)}
+.lock-shade{background:linear-gradient(180deg,#382520a8 0%,#432b273d 32%,#4d263669 57%,#291a19ed 100%)}
+.profile-cover img{object-position:center 58%;filter:saturate(.82) sepia(.1)}
+.profile-cover:after{background:linear-gradient(transparent 32%,#3b1726db)}
+.gallery-grid button{background:#f7edda}
+.gallery-grid button:nth-child(2){grid-column:span 2;grid-row:2;aspect-ratio:1.35}
+.gallery-grid button:nth-child(2) img{object-position:center}
+.gallery-grid button:nth-child(3) img{object-fit:contain;object-position:center bottom}
+@media(prefers-reduced-motion:no-preference){.notification.arriving{animation:notification-in .5s cubic-bezier(.2,.9,.3,1.3) .6s backwards}}
+@keyframes notification-in{from{opacity:0;transform:translateY(28px) scale(.94)}}

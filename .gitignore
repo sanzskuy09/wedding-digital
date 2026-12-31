@@ -8,3 +8,5 @@ dist/
 .env*
 !.env.example
 src/assets/*.m4a
+server/private-images/illustration-*.jpg
+server/private-images/illustration-*.png

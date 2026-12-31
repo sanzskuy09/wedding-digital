@@ -35,6 +35,7 @@ const adminQueries = {
   'guest-create': ['select public.wedding_admin_create_guest($1,$2,$3,$4,$5,$6) as result', i => [i.id, i.name, i.quota, i.groupId, i.allowDuplicate, hash(i.code)]],
   'guest-update': ['select public.wedding_admin_update_guest($1,$2,$3,$4,$5) as result', i => [i.id, i.name, i.quota, i.groupId, i.allowDuplicate]],
   'guest-active': ['update public.wedding_invitations set active = $2 where id = $1 returning true as result', i => [i.id, i.active]],
+  'guest-delete': ['select public.wedding_admin_delete_guest($1) as result', i => [i.id]],
   'guest-sent': ['update public.wedding_invitations set sent = $2 where id = $1 returning true as result', i => [i.id, i.sent]],
   'guest-code': ['select public.wedding_admin_new_code($1,$2,$3) as result', i => [i.id, i.codeRevision, hash(i.code)]],
   'guest-rsvp': ['select public.wedding_admin_save_rsvp($1,$2,$3,$4) as result', i => [i.id, i.attendance, i.guests, i.revision]],

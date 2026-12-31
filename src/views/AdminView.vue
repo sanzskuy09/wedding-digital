@@ -4,8 +4,9 @@ import { ChevronRight, Search } from 'lucide-vue-next'
 import AttendanceSummary from '../components/AttendanceSummary.vue'
 import GuestDetail from '../components/GuestDetail.vue'
 import GuestImport from '../components/GuestImport.vue'
+import RsvpMessages from '../components/RsvpMessages.vue'
 import SidePanel from '../components/SidePanel.vue'
-import { filterGuests, linkMessage, codeMessage } from '../lib/admin.js'
+import { filterGuests, invitationMessage } from '../lib/admin.js'
 import { deadlineLabel } from '../lib/rsvp-deadline.js'
 
 const answers = [['', 'Semua'], ['yes', 'Hadir'], ['no', 'Tidak hadir'], ['none', 'Belum menjawab']]
@@ -79,6 +80,7 @@ async function copy(text) { copyError.value = ''; try { await navigator.clipboar
         <div><h2 id="deadline-title">Batas RSVP</h2><p>{{ deadlineLabel(state.data.rsvpDeadline) || 'Tanpa batas waktu' }}</p></div>
         <form class="row" @submit.prevent="saveDeadline(deadline)"><label>Tanggal batas <input v-model="deadline" type="date" required/></label><button class="btn btn-primary" :disabled="busy">Simpan batas</button><button type="button" class="btn btn-quiet" :disabled="busy" @click="deadline = ''; saveDeadline(null)">Kosongkan batas</button></form>
       </section>
+      <RsvpMessages :guests="state.data.guests"/>
       <section class="guests" aria-labelledby="guests-title">
         <div class="guests-head"><h2 id="guests-title">Daftar tamu</h2><div class="row"><button type="button" class="btn" :disabled="state.codeBusy" @click="openGroups">Kelola kelompok</button><button type="button" class="btn" :disabled="state.codeBusy" @click="selectedId = null; error = ''; panel = 'import'">Impor Excel/CSV</button><button type="button" class="btn btn-primary" :disabled="state.codeBusy" @click="addGuest">Tambah tamu</button></div></div>
         <div class="answer-tabs" role="group" aria-label="RSVP"><button v-for="[value, label] in answers" :key="value" type="button" :aria-pressed="state.filters.rsvp === value" @click="state.filters.rsvp = value">{{ label }}</button></div>
@@ -112,8 +114,7 @@ async function copy(text) { copyError.value = ''; try { await navigator.clipboar
         <form v-else-if="panel === 'group'" @submit.prevent="saveGroup"><label>Kelompok <select v-model="groupId" @change="groupName = state.data.groups.find(g => g.id === groupId)?.name || ''"><option value="">Tambah kelompok</option><option v-for="group in state.data.groups" :key="group.id" :value="group.id">{{ group.name }}</option></select></label><label>Nama kelompok <input v-model="groupName" required/></label><button class="btn btn-primary" :disabled="busy">Simpan kelompok</button></form>
         <template v-else-if="createdGuest">
           <p class="notice">Kode ini hanya tampil sekali. Salin sebelum menutup panel.</p>
-          <h3>Pesan tautan</h3><p class="copy-text">{{ linkMessage(createdGuest, origin) }}</p><button type="button" class="btn" @click="copy(linkMessage(createdGuest, origin))">Salin pesan tautan</button>
-          <h3>Pesan kode</h3><p class="copy-text">{{ codeMessage(code) }}</p><button type="button" class="btn" @click="copy(codeMessage(code))">Salin pesan kode</button>
+          <h3>Pesan undangan</h3><p class="copy-text" style="white-space: pre-wrap">{{ invitationMessage(createdGuest, origin, code) }}</p><button type="button" class="btn" @click="copy(invitationMessage(createdGuest, origin, code))">Salin pesan undangan</button>
           <p v-if="copyError" role="alert" class="notice">{{ copyError }}</p>
         </template>
         <p v-if="error" role="alert" class="notice">{{ error }}</p>

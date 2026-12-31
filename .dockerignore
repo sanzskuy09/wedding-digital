@@ -1,0 +1,10 @@
+.git
+node_modules
+dist
+.env*
+.local
+.vercel
+tests
+docs
+server/private-images/couple.jpg
+server/private-images/moment.jpg

@@ -124,9 +124,23 @@ test('TC-01 migrasi mempertahankan data lama dan sesi', { skip }, async t => {
 test('TC-02 migrasi dan skema baru identik', { skip }, async t => {
   t.after(() => resetSchema(freshSchema))
   await resetSchema(oldSchema, migration)
+  await admin.query(await readFile(new URL('../db/delete-inactive-guest.sql', import.meta.url), 'utf8'))
   const migrated = await schemaSnapshot()
   await resetSchema(freshSchema)
   assert.deepEqual(await schemaSnapshot(), migrated)
+})
+
+test('hapus hanya tamu nonaktif beserta RSVP dan sesi', { skip }, async () => {
+  const guest = await withGuest()
+  await save(guest)
+  const { rows: [row] } = await admin.query('select id from public.wedding_invitations where link = $1', [guest.invite])
+  const remove = async () => (await admin.query('select public.wedding_admin_delete_guest($1) as result', [row.id])).rows[0].result
+  assert.equal((await remove()).status, 'active')
+  await admin.query('update public.wedding_invitations set active = false where id = $1', [row.id])
+  assert.equal((await remove()).status, 'ok')
+  assert.equal((await remove()).status, 'missing')
+  assert.equal((await admin.query('select count(*)::int as n from public.rsvps where invitation_id = $1', [row.id])).rows[0].n, 0)
+  assert.equal((await admin.query('select count(*)::int as n from public.wedding_sessions where invitation_id = $1', [row.id])).rows[0].n, 0)
 })
 
 test('TC-03 migrasi kedua gagal tanpa mengubah data atau skema', { skip }, async t => {

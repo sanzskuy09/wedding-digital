@@ -4,6 +4,9 @@ export function linkMessage(guest, origin) {
   return `Assalamu'alaikum, ${guest.name}. Dengan bahagia kami mengundang Anda ke pernikahan Ihsan & Syifa. Buka undangannya di: ${origin}/?invite=${guest.link}. Kode aksesnya kami kirim di pesan berikutnya.`
 }
 export function codeMessage(accessCode) { return `Kode akses undangan: ${accessCode}` }
+export function invitationMessage(guest, origin, accessCode) {
+  return `Assalamu'alaikum, ${guest.name}. Dengan bahagia kami mengundang Anda ke pernikahan Ihsan & Syifa.\n\nBuka undangan: ${origin}/?invite=${guest.link}#code=${encodeURIComponent(accessCode)}\n\nKode akses: ${accessCode}\nKode terisi otomatis saat tautan dibuka.`
+}
 export function filterGuests(guests, filters) {
   return guests.filter(g => (!filters.name || g.name.toLocaleLowerCase('id').includes(filters.name.toLocaleLowerCase('id'))) &&
     (!filters.rsvp || (g.rsvp?.attendance || 'none') === filters.rsvp) &&

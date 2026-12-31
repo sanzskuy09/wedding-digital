@@ -1,12 +1,13 @@
 <script setup>
 import { ref, watch } from 'vue'
 import SidePanel from './SidePanel.vue'
-import { linkMessage, codeMessage, rsvpForm, savedLabel, createCodePanel } from '../lib/admin.js'
+import { linkMessage, invitationMessage, rsvpForm, savedLabel, createCodePanel } from '../lib/admin.js'
 
 const origin = typeof window === 'undefined' ? '' : window.location.origin
 const props = defineProps({ guest: { type: Object, required: true }, groups: { type: Array, required: true }, store: { type: Object, required: true }, notice: { type: String, default: '' } })
 const emit = defineEmits(['close'])
 const busy = ref(false), error = ref(''), duplicate = ref(false), confirmCode = ref(false), copyError = ref(''), editingRsvp = ref(false), conflict = ref(null)
+const confirmDelete = ref(false)
 const { code, replace: replaceCode } = createCodePanel(value => { props.store.state.codeBusy = value })
 const form = ref({ name: props.guest.name, quota: props.guest.quota, groupId: props.guest.groupId })
 const answer = ref(rsvpForm(props.guest))
@@ -23,6 +24,10 @@ async function saveGuest(allowDuplicate = false) {
   else if (result?.ok) duplicate.value = false
 }
 async function toggle(field) { await run(`guest-${field}`, { id: props.guest.id, [field]: !props.guest[field] }) }
+async function deleteGuest() {
+  const result = await run('guest-delete', { id: props.guest.id })
+  if (result?.ok) emit('close')
+}
 async function newCode() {
   const result = await replaceCode(() => run('guest-code', { id: props.guest.id, codeRevision: props.guest.codeRevision }))
   confirmCode.value = false
@@ -45,6 +50,7 @@ async function copy(text) {
     <p v-if="error || copyError || notice" role="alert" class="notice pinned">{{ error || copyError || notice }}</p>
     <div v-if="store.state.stale" role="alert" class="notice"><p>{{ store.state.staleMessage }}</p><button type="button" class="btn" :disabled="store.state.codeBusy || store.state.loading" @click="store.load()">Coba lagi</button></div>
     <div class="row"><button type="button" class="btn" :disabled="busy" @click="toggle('sent')">{{ guest.sent ? 'Batalkan terkirim' : 'Tandai terkirim' }}</button><button type="button" class="btn btn-quiet" :disabled="busy" @click="toggle('active')">{{ guest.active ? 'Nonaktifkan' : 'Aktifkan' }}</button></div>
+    <div v-if="!guest.active" class="notice"><button v-if="!confirmDelete" type="button" class="btn" :disabled="busy || store.state.stale" @click="confirmDelete = true">Hapus tamu</button><div v-else><p>Hapus tamu ini secara permanen? RSVP, ucapan, dan sesi aksesnya juga akan terhapus.</p><div class="row"><button type="button" class="btn btn-primary" :disabled="busy || store.state.stale" @click="deleteGuest">Ya, hapus permanen</button><button type="button" class="btn" :disabled="busy" @click="confirmDelete = false">Batal</button></div></div></div>
 
     <h3>RSVP</h3>
     <div v-if="guest.rsvp" class="answer" :class="guest.rsvp.attendance"><p><b>{{ guest.rsvp.attendance === 'yes' ? `Hadir, ${guest.rsvp.guests} orang` : 'Tidak hadir' }}</b> · {{ guest.rsvp.filledByAdmin ? 'Diisi admin' : 'Diisi tamu' }}</p><small>{{ savedLabel(guest.rsvp.updatedAt) }}</small><blockquote v-if="guest.rsvp.message">{{ guest.rsvp.message }}</blockquote></div>
@@ -58,7 +64,7 @@ async function copy(text) {
     <h3>Kode akses</h3>
     <button v-if="!confirmCode" type="button" class="btn" :disabled="busy || store.state.stale || store.state.loading" @click="confirmCode = true">Buat kode baru</button>
     <div v-else class="notice"><p>Kode lama dan sesi tamu yang terbuka tidak akan berlaku lagi.</p><div class="row"><button type="button" class="btn btn-primary" :disabled="busy || store.state.stale || store.state.loading" @click="newCode">Ya, buat kode baru</button><button type="button" class="btn btn-quiet" @click="confirmCode = false">Batal</button></div></div>
-    <template v-if="code"><p class="copy-text">{{ codeMessage(code) }}</p><div class="row"><button type="button" class="btn" @click="copy(codeMessage(code))">Salin pesan kode</button><button type="button" class="btn btn-quiet" @click="code = ''">Tutup kode</button></div></template>
+    <template v-if="code"><p class="copy-text" style="white-space: pre-wrap">{{ invitationMessage(guest, origin, code) }}</p><div class="row"><button type="button" class="btn" @click="copy(invitationMessage(guest, origin, code))">Salin pesan undangan</button><button type="button" class="btn btn-quiet" @click="code = ''">Tutup kode</button></div></template>
 
     <h3>Data undangan</h3>
     <form @submit.prevent="saveGuest()"><label>Nama <input v-model="form.name" required maxlength="200"/></label><label>Kuota <select v-model.number="form.quota"><option v-for="n in 3" :key="n" :value="n">{{ n }} orang</option></select></label><label>Kelompok <select v-model="form.groupId"><option :value="null">Tanpa kelompok</option><option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option></select></label><div v-if="duplicate" class="notice" role="alert"><p>Nama ini sudah dipakai undangan lain.</p><button type="button" class="btn" :disabled="busy" @click="saveGuest(true)">Tetap simpan</button></div><button class="btn btn-primary" :disabled="busy">Simpan perubahan</button></form>

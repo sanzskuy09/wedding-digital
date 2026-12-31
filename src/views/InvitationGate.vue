@@ -6,7 +6,9 @@ import HomeView from './HomeView.vue'
 
 const invite = new URLSearchParams(location.search).get('invite') || ''
 const hasLink = /^[a-f0-9]{32}$/.test(invite)
-const code = ref('')
+const fragmentCode = new URLSearchParams(location.hash.slice(1)).get('code') || ''
+const code = ref(/^[0-9A-HJKMNP-TV-Z]{4}(?:-[0-9A-HJKMNP-TV-Z]{4}){2}$/i.test(fragmentCode) ? fragmentCode : '')
+if (location.hash) history.replaceState(null, '', location.pathname + location.search)
 const store = createInvitationStore({ fetch: (...args) => fetch(...args), invite })
 const busy = ref(hasLink)
 const error = ref('')
@@ -56,7 +58,7 @@ async function unlock() {
       <p>Ihsan &amp; Syifa</p>
       <h1 id="gate-title">Undangan pribadi</h1>
       <template v-if="hasLink">
-        <p>Masukkan kode akses yang dikirim terpisah melalui WhatsApp.</p>
+        <p>Periksa atau masukkan kode akses yang dikirim melalui WhatsApp.</p>
         <form @submit.prevent="unlock">
           <label for="access-code">Kode akses</label>
           <input id="access-code" v-model="code" required maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"/>

@@ -6,6 +6,24 @@ const deferred = () => { let resolve; const promise = new Promise(r => { resolve
 const guest = (extra = {}) => ({ id: '1', name: 'Budi & Pasangan', link: 'abc', quota: 2, groupId: null, sent: false, active: true, rsvp: null, ...extra })
 const data = guests => ({ summary: { active: guests.length }, guests, groups: [], rsvpDeadline: null })
 
+test('ucapan dibatasi per halaman, diurutkan, dan pesan panjang dapat dibaca', async t => {
+  const { createServer } = await import('vite')
+  const { default: vue } = await import('@vitejs/plugin-vue')
+  const { createSSRApp, h } = await import('vue')
+  const { renderToString } = await import('vue/server-renderer')
+  const vite = await createServer({ configFile: false, plugins: [vue()], server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true }, appType: 'custom' })
+  t.after(() => vite.close())
+  const RsvpMessages = (await vite.ssrLoadModule('/src/components/RsvpMessages.vue')).default
+  const guests = Array.from({ length: 5 }, (_, i) => guest({ id: String(i), name: `Tamu ${i}`, rsvp: { message: i === 4 ? 'a'.repeat(250) : `Ucapan ${i}`, updatedAt: `2026-12-0${i + 1}T00:00:00.000Z` } }))
+  const html = await renderToString(createSSRApp({ render: () => h(RsvpMessages, { guests }) }))
+  assert.match(html, /5 ucapan/)
+  assert.match(html, /Halaman 1 dari 2/)
+  assert.match(html, /Tamu 4/); assert.match(html, /Tamu 2/); assert.doesNotMatch(html, /Tamu 1/)
+  assert.match(html, /Baca selengkapnya/); assert.doesNotMatch(html, /a{250}/)
+  const empty = await renderToString(createSSRApp({ render: () => h(RsvpMessages, { guests: [guest({ rsvp: { message: '  ' } })] }) }))
+  assert.match(empty, /Belum ada ucapan/)
+})
+
 test('TC-62 sampai TC-67 pesan, filter, waktu dan salinan revisi', async () => {
   const { linkMessage, codeMessage, filterGuests, savedLabel, rsvpForm } = await import('../src/lib/admin.js')
   const g = guest({ rsvp: { attendance: 'yes', guests: 3, revision: 4 } })

@@ -10,8 +10,13 @@ const denied = 'Tautan atau kode akses tidak valid.'
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
 export const json = (data, status = 200, extra = {}) => Response.json(data, { status, headers: { ...headers, ...extra } })
 const photoFiles = {
-  couple: new URL('./private-images/couple.jpg', import.meta.url),
-  moment: new URL('./private-images/moment.jpg', import.meta.url)
+  couple: new URL('./private-images/illustration-1.jpg', import.meta.url),
+  moment: new URL('./private-images/illustration-5.png', import.meta.url),
+  together: new URL('./private-images/illustration-3.jpg', import.meta.url),
+  gallery4: new URL('./private-images/illustration-4.png', import.meta.url),
+  gallery5: new URL('./private-images/illustration-2.jpg', import.meta.url),
+  gallery6: new URL('./private-images/illustration-6.png', import.meta.url),
+  gallery7: new URL('./private-images/illustration-7.png', import.meta.url)
 }
 
 export function readPost(req, secure) {
@@ -84,7 +89,7 @@ export function createInvitationApi({
       if (route === 'photo') {
         const photo = req.query.photo
         if (typeof photo !== 'string' || !Object.hasOwn(photoFiles, photo)) return json({ error: 'Foto tidak ditemukan.' }, 404)
-        return new Response(await readFile(photoFiles[photo]), { headers: { ...headers, 'Content-Type': 'image/jpeg' } })
+        return new Response(await readFile(photoFiles[photo]), { headers: { ...headers, 'Content-Type': photoFiles[photo].pathname.endsWith('.png') ? 'image/png' : 'image/jpeg' } })
       }
       const invitation = readDetails()
       const photos = invitation.photos.map(({ id, ...photo }) => ({

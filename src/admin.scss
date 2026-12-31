@@ -94,6 +94,26 @@
   form.row { display: flex; }
 }
 
+.rsvp-messages { margin-top: 44px; animation: admin-rise .5s .16s both; }
+.messages-heading {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;
+  h2 { font-size: 34px; }
+  p { margin-top: 4px; color: var(--muted-ink); }
+}
+.messages-count { color: var(--olive); font-weight: 600; }
+.messages-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+.message-card {
+  display: flex; flex-direction: column; gap: 24px; padding: 24px; border: 1px solid var(--paper-line); border-radius: 20px; background: var(--paper);
+  blockquote { margin: 0; white-space: pre-wrap; font: italic 400 19px/1.5 var(--serif); }
+}
+.message-content { flex: 1; }
+.message-expand { margin-top: 10px; padding: 4px 0; background: transparent; color: var(--burgundy); font-weight: 600; text-decoration: underline; }
+.messages-pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 16px; color: var(--muted-ink); }
+.message-sender {
+  display: flex; align-items: center; gap: 12px;
+  b, small { display: block; }
+  small { color: var(--muted-ink); }
+}
 .guests { margin-top: 44px; animation: admin-rise .5s .16s both; }
 .guests-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; h2 { font-size: 34px; } }
 .answer-tabs {

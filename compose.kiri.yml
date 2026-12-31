@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wedding_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set password}
+      POSTGRES_DB: wedding
+    volumes:
+      - wedding-data:/var/lib/postgresql
+      - ./db/postgres.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wedding_app -d wedding"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  web:
+    image: weddinginv-web:local
+    restart: unless-stopped
+    env_file:
+      - path: .env.details
+        format: raw
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://wedding_app:${POSTGRES_PASSWORD}@db:5432/wedding
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set admin password hash}
+    ports:
+      - "127.0.0.1:8091:3000"
+volumes:
+  wedding-data:
